@@ -7,4 +7,5 @@
   --fill: #FFFFFF;
   --on-fill: #0E1440;
   --mist: radial-gradient(closest-side, #FFE3EB, rgba(227, 22, 101, 0.7) 40%, rgba(227, 22, 101, 0.2) 75%, rgba(227, 22, 101, 0) 100%);
+  --outline: rgba(255, 255, 255, 0.5);
 }

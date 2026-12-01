@@ -70,30 +70,18 @@
   .sixty { left: 6%; top: calc(100% + 30px); width: 35%; }
   .hut { left: 46%; top: calc(100% + 42px); width: 33%; }
 
-  .store {
-    padding: 12px 22px;
-    border: 1px solid var(--edge);
-    border-radius: 999px;
-    background: var(--panel);
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 22px;
-  }
-  /* Once in the store, the sign-in and invite pages' App Store button. */
-  a.store {
-    width: 100%;
-    max-width: 320px;
-    padding: 15px 16px;
-    border-color: var(--text);
-    background: none;
-    color: inherit;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: normal;
-    text-decoration: none;
-  }
-  .soon { margin-top: 12px; font-size: 15px; font-weight: 400; }
-  .about { max-width: 34em; margin-top: 28px; }
+  /* The app's buttons, 44 tall and 16 medium: white for the main act, the
+  panel ringed in outline for the other. The card is the flat panel. */
+  .get { width: 100%; max-width: 343px; }
+  .pill { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--outline); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 16px; font-weight: 500; line-height: 22px; text-decoration: none; text-wrap: balance; }
+  .pill.primary { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
+  .card { margin-top: 16px; padding: 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--panel); }
+  .card:first-child { margin-top: 0; }
+  .card p { font-size: 16px; font-weight: 300; line-height: 22px; text-wrap: balance; }
+  .card p + p { margin-top: 8px; }
+  .card p a { color: inherit; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .card .pill { margin-top: 12px; }
+  .about { max-width: 34em; margin-top: 32px; }
   .about p + p { margin-top: 14px; }
   /* The App Store's four shots after the words, clear of the keepsakes on
   the water: two by two on a phone, a row of four wider. Each shows whole,
@@ -114,7 +102,6 @@
     .sun { left: 27%; bottom: 56px; width: min(9vw, 14.4vh); }
     .sixty { left: auto; right: 13%; top: 9vh; width: min(15.5vw, 24.5vh); }
     .hut { left: 5%; top: calc(100% + 70px); width: min(14vw, 22vh); }
-    .about { margin-top: 32px; }
   }
 </style>
 </head>
@@ -146,9 +133,27 @@
   <img class="sixty" src="keepsakes/sixty.svg" width="344" height="292" alt="">
   <img class="hut" src="keepsakes/hut.svg" width="344" height="286" alt="">
 </div>
-<p class="store">Coming to the App Store</p>
-<script>if (appStore) document.querySelector('.store').outerHTML = '<a class="store" href="' + appStore + '">Get Keepsake on the App Store</a>';</script>
-<p class="soon">Not yet in app stores in the EU, EEA, UK or mainland China. Coming soon.</p>
+<section class="get" aria-label="Get Keepsake">
+  <section class="card">
+    <p>Coming soon to app stores in the EU, EEA, UK and mainland China.</p>
+    <a class="pill" href="/app/">Open here in browser until then</a>
+  </section>
+</section>
+<script>
+  // A phone gets Keepsake from its own store, the one button; a computer, or
+  // a phone whose store has none yet, finds the App Store named in the card.
+  // With no store at all the card says so, over the browser's white button.
+  var ua = navigator.userAgent;
+  var apple = /iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  var mine = apple ? window.appStore : /Android/.test(ua) ? window.playStore : '';
+  var card = document.querySelector('.get .card');
+  if (mine) card.insertAdjacentHTML('beforebegin', '<a class="pill primary" href="' + mine + '">' + (apple ? 'Get Keepsake on the App Store' : 'Get Keepsake on Google Play') + '</a>');
+  else if (window.appStore) card.insertAdjacentHTML('afterbegin', '<p><a href="' + appStore + '">Get Keepsake on the App Store</a></p>');
+  else {
+    card.firstElementChild.textContent = 'Coming soon to the App Store.';
+    card.lastElementChild.classList.add('primary');
+  }
+</script>
 <div class="about">
   <p>Make a keepsake from photos, video, sound, a letter or a song, laid out your way. Seal it, and it never changes.</p>
   <p>Send it to someone on your Circle, or to someone new with a link. It waits on their sky as a small sun until they open it.</p>
