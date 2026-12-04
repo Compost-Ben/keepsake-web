@@ -5,7 +5,8 @@ one page: status 200 and one preview card. A computer, or a phone whose
 store has no Keepsake yet (store.js), opens the invite in the browser, at
 /app/. A phone with a store gets one button, Open in app, and under it the
 browser, for where the stores are not. An invite email's link carries its
-one-tap pass after the code (?pass=), handed on wherever the invite goes. -->
+one-tap pass after the code (?pass=), handed on wherever the invite goes
+but Google Play. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -74,8 +75,11 @@ later. Its Open hands Keepsake the invite's link, as the app makes it. -->
   var button = document.getElementById('open');
   var path = found ? 'invite/' + invite : '';
   if (!apple) {
-    // Android: Chrome opens Keepsake on the invite, or Google Play where it is not.
-    button.href = 'intent://' + path + '#Intent;scheme=keepsake;package=nz.benbushell.keepsake;S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
+    // Android: Chrome opens Keepsake on the invite, or Google Play where it
+    // is not, which hands the code to its first launch as the install's
+    // referrer (linking's holdInstallInvite). The pass stays off Google.
+    var play = store + (found ? '&referrer=' + encodeURIComponent('invite=' + found[1].toUpperCase()) : '');
+    button.href = 'intent://' + path + '#Intent;scheme=keepsake;package=nz.benbushell.keepsake;S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
   } else {
     // An iPhone's Safari has no such link and cannot see what is installed:
     // the first tap copies the invite, which Keepsake's welcome asks for
