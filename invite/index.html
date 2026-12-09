@@ -1,12 +1,5 @@
 <!doctype html>
-<!-- An invite's link, /invite/#<code>, where Keepsake did not open. The
-code rides in the fragment, which no server sees, so every invite is this
-one page: status 200 and one preview card. A computer, or a phone whose
-store has no Keepsake yet (store.js), opens the invite in the browser, at
-/app/. A phone with a store gets one button, Open in app, and under it the
-browser, for where the stores are not. An invite email's link carries its
-one-tap pass after the code (?pass=), handed on wherever the invite goes
-but Google Play. -->
+<!-- The code rides in the fragment, which no server sees, so every invite is this one page and one preview card. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -19,15 +12,12 @@ but Google Play. -->
 <meta property="og:image" content="https://keepsakeapp.nz/icon.png">
 <link rel="stylesheet" href="../palette.css">
 <script src="../store.js"></script>
-<!-- Apple's banner, written as the head is read; Safari ignores one added
-later. Its Open hands Keepsake the invite's link, as the app makes it. -->
+<!-- Apple's banner is written as the head is read: Safari ignores one added later. -->
 <script>
   var found = location.hash.match(/^#([0-9A-Z]{10})(\?pass=[\w-]{22})?$/i);
   var invite = found ? found[1].toUpperCase() + (found[2] || '') : '';
   var browser = '/app/invite/' + (found ? '#' + invite : '');
-  // An iPhone or iPad; an iPad's Safari says Mac, but has touch.
-  var apple = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  var store = apple ? window.appStore : /Android/.test(navigator.userAgent) ? window.playStore : '';
+  var store = phone && stores[0] ? stores[0].link : '';
   if (!store) location.replace(browser);
   if (appStore) document.write('<meta name="apple-itunes-app" content="app-id=6759589474, app-argument=' +
     'https://keepsakeapp.nz/invite/' + (found ? '#' + invite : '') + '">');
@@ -35,7 +25,6 @@ later. Its Open hands Keepsake the invite's link, as the app makes it. -->
 <style>
   * { box-sizing: border-box; }
   html { background: var(--solid); }
-  /* The stack hangs on the water, 32 above the foot, clear of the sun. */
   body {
     margin: 0;
     min-height: 100vh;
@@ -53,8 +42,6 @@ later. Its Open hands Keepsake the invite's link, as the app makes it. -->
   }
   body > * { width: 100%; max-width: 343px; }
   p { margin: 0; }
-  /* The app's buttons, 44 tall and 16 medium: white for the main act, the
-  panel ringed in outline for the other. The card is the flat panel. */
   .pill { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--outline); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 16px; font-weight: 500; line-height: 22px; text-decoration: none; text-wrap: balance; }
   .pill.primary { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
   .note { margin-top: 8px; font-size: 13px; font-weight: 400; line-height: 18px; text-wrap: balance; }
@@ -74,18 +61,12 @@ later. Its Open hands Keepsake the invite's link, as the app makes it. -->
   document.getElementById('here').href = browser;
   var button = document.getElementById('open');
   var path = found ? 'invite/' + invite : '';
-  if (!apple) {
-    // Android: Chrome opens Keepsake on the invite, or Google Play where it
-    // is not, which hands the code to its first launch as the install's
-    // referrer (linking's holdInstallInvite). The pass stays off Google.
+  if (phone !== 'ios') {
+    // Play hands the code to the first launch as the install's referrer (holdInstallInvite); the pass stays off Google.
     var play = store + (found ? '&referrer=' + encodeURIComponent('invite=' + found[1].toUpperCase()) : '');
     button.href = 'intent://' + path + '#Intent;scheme=keepsake;package=nz.benbushell.keepsake;S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
   } else {
-    // An iPhone's Safari has no such link and cannot see what is installed:
-    // the first tap copies the invite, which Keepsake's welcome asks for
-    // pasted, and opens the App Store, and the page remembers; the same
-    // button then opens Keepsake on the invite. If nothing takes that tap in
-    // 2.5 seconds the page forgets, and the next tap is the App Store again.
+    // An iPhone's Safari cannot see what is installed: the first tap copies the invite and opens the App Store.
     if (found) document.getElementById('back').hidden = false;
     var sent = false;
     try { sent = localStorage.getItem('ks_sent_to_store_v1') === '1'; } catch (e) {}
@@ -100,11 +81,11 @@ later. Its Open hands Keepsake the invite's link, as the app makes it. -->
     button.addEventListener('click', function (event) {
       clearTimeout(wait);
       if (sent) {
+        // Nothing took the tap in 2.5 seconds: the page forgets, and the next tap is the App Store again.
         wait = setTimeout(function () { keep(false); }, 2500);
         return;
       }
-      // The copy waits for the tap, as Safari asks, and the App Store opens
-      // whether or not it took.
+      // The copy waits for the tap, as Safari asks, and the App Store opens whether or not it took.
       event.preventDefault();
       keep(true);
       var go = function () { location.href = store; };

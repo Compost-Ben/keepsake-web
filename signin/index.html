@@ -1,9 +1,5 @@
 <!doctype html>
-<!-- The code email's link, /signin/#<token>, where Keepsake did not open.
-The token rides in the fragment, which no server sees; this page sends it
-nowhere and keeps none of it. Its first button hands it to the app, so shows
-only where Keepsake can be; the next signs this browser in at /app/. Neither
-goes by itself: the code may be for a phone, and a token signs in once. -->
+<!-- No server sees the fragment's token. Nothing goes by itself: it may be for a phone, and it signs in once. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -50,6 +46,9 @@ goes by itself: the code may be for a phone, and a token signs in once. -->
   .store {
     margin-top: 16px;
   }
+  .store + .store {
+    margin-top: 0;
+  }
   p {
     margin: 0;
     max-width: 320px;
@@ -64,16 +63,13 @@ goes by itself: the code may be for a phone, and a token signs in once. -->
 <a id="open" href="keepsake://" hidden>Open Keepsake</a>
 <a id="here" href="/app/">Sign in on this browser</a>
 <p>On another device? Open Keepsake on your phone and type in the code from the email.</p>
-<a class="store">Get Keepsake on the App Store</a>
 <script>
   var button = document.getElementById('open');
   var found = location.hash.match(/^#([\w-]+)$/);
   if (found) button.href = 'keepsake://signin/#' + found[1];
   document.getElementById('here').href = '/app/signin/' + (found ? '#' + found[1] : '');
-  // A phone or iPad; an iPad's Safari says Mac, but has touch.
-  var ua = navigator.userAgent;
-  button.hidden = !(/Android|iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1));
-  if (appStore) document.querySelector('.store').href = appStore;
+  button.hidden = !phone;
+  document.body.insertAdjacentHTML('beforeend', stores.map(function (store) { return '<a class="store" href="' + store.link + '">' + store.label + '</a>'; }).join(''));
 </script>
 </body>
 </html>

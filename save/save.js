@@ -1,18 +1,11 @@
-// Save my keepsakes without the app: sign in
-// with the email code, see every keepsake you hold, and save each as one
-// zip of what the app's writer, src/lib/saveKeepsakes.ts, puts in its
-// folder; change the two together. Reads go through the publishable key
-// and the person's own session, so RLS is the boundary. The session lives
-// in this tab alone, through a reload.
+// Each zip holds what the app's writer, src/lib/saveKeepsakes.ts, puts in its folder: change the two together.
 
-// Keepsake's servers; the local stack when served from this computer.
 const SERVER = ['localhost', '127.0.0.1'].includes(location.hostname)
   ? { url: 'http://127.0.0.1:54321', key: 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' }
   : { url: 'https://kmgecmxnzykmnfsijkho.supabase.co', key: 'sb_publishable_s2yrKvxOL2W6TppbQGSh7A_omnjjWgS' };
 const UNTITLED = '(untitled)';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const KEPT = 'keepsake-save';
-// A keepsake's words, last in its zip.
 const WORDS = 'Keepsake.txt';
 const KINDS = { image: 'Photo', video: 'Video', audio: 'Sound' };
 
@@ -22,7 +15,6 @@ let renewing = null;
 let address = '';
 let names = null;
 
-// A call to Supabase Auth; it rejects with Auth's error code.
 async function auth(path, body, token) {
   const response = await fetch(`${SERVER.url}/auth/v1/${path}`, {
     method: 'POST',
@@ -38,7 +30,7 @@ async function auth(path, body, token) {
   return json;
 }
 
-// The session, kept with the tab or dropped.
+// The session lives in this tab alone, through a reload.
 function keep(next) {
   session = next;
   try {
@@ -57,8 +49,6 @@ const signIn = (json) =>
     user: { id: json.user.id, email: json.user.email },
   });
 
-// The session's token, renewed a minute before it lapses; a session Auth
-// no longer knows is dropped.
 async function bearer() {
   if (Date.now() > session.until - 60_000) {
     renewing ??= auth('token?grant_type=refresh_token', { refresh_token: session.refresh })
@@ -72,7 +62,7 @@ async function bearer() {
   return session.token;
 }
 
-// A read through RLS, as the person.
+// The publishable key and the person's own session: RLS is the boundary.
 async function read(table, params) {
   const response = await fetch(`${SERVER.url}/rest/v1/${table}?${new URLSearchParams(params)}`, {
     headers: { apikey: SERVER.key, Authorization: `Bearer ${await bearer()}` },
@@ -82,8 +72,7 @@ async function read(table, params) {
   return response.json();
 }
 
-// What Home and the Archive show, oldest first: every keepsake held and
-// not deleted for the person. A group's, once opened, is its copies.
+// What Home and the Archive show; a group's keepsake, once opened, is its copy.
 async function listHeld(userId) {
   const rows = await read('user_keepsake_state_v2', {
     select: 'entries!inner(id,user_id,connection_id,copy_of,title,message,sealed_at,hero_snapshot_path)',
@@ -99,7 +88,6 @@ async function listHeld(userId) {
     .sort((a, b) => Date.parse(a.sealed_at) - Date.parse(b.sealed_at) || a.id.localeCompare(b.id));
 }
 
-// A day as a person reads it, in this computer's zone: "3 Nov 2026".
 function shortDate(at) {
   const date = new Date(at);
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
@@ -107,7 +95,6 @@ function shortDate(at) {
 
 const clean = (value) => value?.trim() || null;
 
-// The person's own name, and each of their Circle by the name they gave.
 async function readNames(user) {
   const [mine, connections] = await Promise.all([
     read('profiles', { select: 'display_name', id: `eq.${user.id}` }),
@@ -136,9 +123,7 @@ async function readNames(user) {
   };
 }
 
-// Its sealed day and title, as Files sorts them; a number after when
-// another keepsake already has the name. Sixty whole characters of title
-// keep any name inside the 255 bytes Files allows.
+// Sixty whole characters of title keep any name inside the 255 bytes Files allows.
 function folderName(keepsake, taken) {
   const at = new Date(keepsake.sealed_at);
   const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()]
@@ -159,8 +144,7 @@ function folderName(keepsake, taken) {
 
 const isFields = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// A letter's words: a v5 doc carries them; an older doc's boxes are a
-// paragraph each, top to bottom, then left to right (upgradeLetterDoc).
+// An older letter's boxes are a paragraph each, top to bottom, then left to right (upgradeLetterDoc).
 function letterWords(doc) {
   if (!isFields(doc)) return '';
   if (doc.schemaVersion === 5 && typeof doc.words === 'string') return doc.words;
@@ -184,7 +168,6 @@ function letterWords(doc) {
     .join('\n\n');
 }
 
-// A song's link, as the app reads its row; null when the row is no song.
 function songLink(row) {
   if ((row.provider === 'spotify' || row.provider === 'youtube') && row.share_url) return row.share_url;
   return row.provider === 'apple' && row.apple_track_id && row.external_url ? row.external_url : null;
@@ -196,8 +179,6 @@ function extOf(uri) {
   return dot === -1 ? null : path.slice(dot + 1).toLowerCase();
 }
 
-// Its title and message, who made it and for whom, the day it was sealed,
-// then each letter's words and each song by the file it is.
 function describe(keepsake, userId, notes) {
   const mine = keepsake.user_id === userId;
   const other = keepsake.connection_id ? (names.people.get(keepsake.connection_id) ?? 'Someone') : null;
@@ -213,8 +194,6 @@ function describe(keepsake, userId, notes) {
   ].join('\n\n')}\n`;
 }
 
-// The stored file at full size, through a short-lived signed link. Every
-// keepsake file is in keepsake-media, under entry/<id>/.
 async function fetchStored(path) {
   const signing = await fetch(`${SERVER.url}/storage/v1/object/sign/keepsake-media/${path.trim().replace(/^\/+/, '')}`, {
     method: 'POST',
@@ -240,7 +219,6 @@ function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-// Little-endian fields, as [width in bytes, value], then a name.
 function record(fields, name) {
   const out = new Uint8Array(fields.reduce((sum, [width]) => sum + width, 0) + name.length);
   const view = new DataView(out.buffer);
@@ -254,8 +232,7 @@ function record(fields, name) {
   return out;
 }
 
-// A zip of the files in order, each stored as it is (photos, video and
-// sound are compressed already), names in UTF-8, dated now.
+// Stored as they are: photos, video and sound are compressed already.
 async function zip(files) {
   const now = new Date();
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
@@ -280,8 +257,6 @@ async function zip(files) {
   return new Blob([...parts, ...central, end], { type: 'application/zip' });
 }
 
-// One keepsake whole: its sealed picture, never cropped; every photo,
-// video, sound, letter and song as stored, in its own order; its words.
 async function zipKeepsake(keepsake) {
   const [media, letters, songs] = await Promise.all([
     read('entry_media', { select: 'id,kind,storage_path', entry_id: `eq.${keepsake.id}`, order: 'sort_order.asc,created_at.asc' }),
@@ -313,7 +288,6 @@ async function zipKeepsake(keepsake) {
   return zip([...files.map((file, i) => ({ name: file.name, data: stored[i] })), { name: WORDS, data: text }]);
 }
 
-// Hands the zip to the browser as a download of its own.
 function hand(blob, name) {
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   document.body.append(link);
@@ -330,15 +304,12 @@ function show(step) {
   for (const id of ['ask', 'check', 'held']) $(id).hidden = id !== step;
 }
 
-// Back to the email, the list gone.
 function signedOut(words) {
   $('list').replaceChildren();
   show('ask');
   say(words);
 }
 
-// A keepsake by its title and day, and its Save, which hands over a zip
-// named as the app names its folder.
 function row(keepsake, index, folder) {
   const item = document.createElement('li');
   const name = document.createElement('span');
